@@ -1029,6 +1029,11 @@
     // =========================================================================
     let scene3D, camera3D, renderer3D;
     let lensGroup3D, raysGroup3D, markersGroup3D, objGroup3D, imgGroup3D;
+    let lastLensType3D = null;
+    let lastObjShape3D = null;
+    let lastObjImg3D = null;
+    let lastImgVirtual3D = null;
+    let render3DQueued = false;
     let camTheta = 0.45, camPhi = 1.25, camDist = 680;
     let camTarget = { x: 0, y: 0, z: 0 };
     let isOrbiting = false, lastPointer = { x: 0, y: 0 };
@@ -1049,8 +1054,8 @@
       camera3D = new THREE.PerspectiveCamera(45, w / h, 1, 4000);
       updateCamera3D();
 
-      renderer3D = new THREE.WebGLRenderer({ antialias: true });
-      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3D = new THREE.WebGLRenderer({ antialias: true, powerPreference: 'high-performance' });
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
       renderer3D.setSize(w, h);
       el.container3D.appendChild(renderer3D.domElement);
 
@@ -1182,7 +1187,7 @@
         updateCamera3D();
       });
 
-      animate3D();
+      requestRender3D();
     }
 
     function updateCamera3D() {
@@ -1193,6 +1198,7 @@
         camTarget.z + camDist * Math.sin(camPhi) * Math.cos(camTheta)
       );
       camera3D.lookAt(camTarget.x, camTarget.y, camTarget.z);
+      requestRender3D();
     }
 
     function resize3D() {
@@ -1202,13 +1208,18 @@
       camera3D.aspect = rect.width / rect.height;
       camera3D.updateProjectionMatrix();
       renderer3D.setSize(rect.width, rect.height);
+      requestRender3D();
     }
 
-    function animate3D() {
-      requestAnimationFrame(animate3D);
-      if (state.mode === '3d' && renderer3D && scene3D && camera3D) {
-        renderer3D.render(scene3D, camera3D);
-      }
+    function requestRender3D() {
+      if (render3DQueued || !renderer3D || !scene3D || !camera3D) return;
+      render3DQueued = true;
+      requestAnimationFrame(() => {
+        render3DQueued = false;
+        if (state.mode === '3d') {
+          renderer3D.render(scene3D, camera3D);
+        }
+      });
     }
 
     function clearGroup(grp) {
@@ -1262,14 +1273,14 @@
       lensGeo.rotateZ(Math.PI / 2);
       lensGeo.computeVertexNormals();
 
-      const lensMat = new THREE.MeshPhysicalMaterial({
+      const lensMat = new THREE.MeshPhongMaterial({
         color: 0x7dd3fc,
+        emissive: 0x0c4a6e,
+        emissiveIntensity: 0.25,
+        specular: 0xe0f2fe,
+        shininess: 90,
         transparent: true,
         opacity: 0.34,
-        roughness: 0.06,
-        metalness: 0.05,
-        clearcoat: 0.6,
-        clearcoatRoughness: 0.1,
         depthWrite: false,
         side: THREE.DoubleSide
       });
@@ -1424,12 +1435,12 @@
         neck.position.y = 0.25;
         g.add(neck);
 
-        const glassMat = new THREE.MeshPhysicalMaterial({
+        const glassMat = new THREE.MeshPhongMaterial({
           color: isImage ? (isVirtual ? 0x67e8f9 : 0xfda4af) : 0xfef9c3,
           transparent: true,
           opacity: isVirtual ? 0.32 : 0.48,
-          roughness: 0.08,
-          metalness: 0.0,
+          shininess: 100,
+          specular: 0xffffff,
           emissive: isImage ? (isVirtual ? 0x06b6d4 : 0xf43f5e) : 0xfde047,
           emissiveIntensity: 0.25
         });
@@ -1495,6 +1506,9 @@
       objGroup3D.add(create3DSubject(false, false));
       const opt = computeOptics();
       imgGroup3D.add(create3DSubject(true, opt.isVirtual));
+      lastObjShape3D = state.objectShape;
+      lastObjImg3D = state.customImage;
+      lastImgVirtual3D = opt.isVirtual;
     }
 
     function addRay3D(p1, p2, color, dashed = false) {
@@ -1510,7 +1524,10 @@
 
     function update3DScene() {
       if (!scene3D) return;
-      create3DLens();
+      if (lastLensType3D !== state.lensType) {
+        create3DLens();
+        lastLensType3D = state.lensType;
+      }
 
       // Markers
       clearGroup(markersGroup3D);
@@ -1528,9 +1545,11 @@
         });
       }
 
-      // Object & Image
+      // Object & Image (only rebuild geometry/textures when shape, custom image, or real/virtual state changes)
       const opt = computeOptics();
-      rebuild3DObjectAndImage();
+      if (lastObjShape3D !== state.objectShape || lastObjImg3D !== state.customImage || lastImgVirtual3D !== opt.isVirtual) {
+        rebuild3DObjectAndImage();
+      }
       objGroup3D.position.set(-opt.dObj, 0, 0);
       objGroup3D.scale.set(opt.hObj, opt.hObj, opt.hObj);
 
@@ -1585,6 +1604,7 @@
           addRay3D([0, yL], [-farX, yL], 0x10b981, true);
         }
       }
+      requestRender3D();
     }
 
     // =========================================================================
