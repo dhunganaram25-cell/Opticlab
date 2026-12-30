@@ -1,0 +1,1608 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Optics Lab — Convex & Concave Lens Ray Diagram Simulator</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+            mono: ['JetBrains Mono', 'ui-monospace', 'SFMono-Regular', 'monospace']
+          }
+        }
+      }
+    };
+  </script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    /* Custom range sliders */
+    input[type="range"] {
+      -webkit-appearance: none;
+      appearance: none;
+      height: 6px;
+      border-radius: 999px;
+      background: rgba(148, 163, 184, 0.25);
+      outline: none;
+    }
+    .dark input[type="range"] {
+      background: rgba(148, 163, 184, 0.2);
+    }
+    input[type="range"]::-webkit-slider-thumb {
+      -webkit-appearance: none;
+      appearance: none;
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: #38bdf8;
+      border: 2px solid #0f172a;
+      cursor: pointer;
+      box-shadow: 0 0 0 2px rgba(56, 189, 248, 0.25);
+      transition: transform 0.12s ease;
+    }
+    input[type="range"]::-webkit-slider-thumb:hover {
+      transform: scale(1.15);
+    }
+    /* Custom thin scrollbar */
+    ::-webkit-scrollbar {
+      width: 6px;
+      height: 6px;
+    }
+    ::-webkit-scrollbar-track {
+      background: transparent;
+    }
+    ::-webkit-scrollbar-thumb {
+      background: rgba(148, 163, 184, 0.35);
+      border-radius: 999px;
+    }
+    canvas {
+      touch-action: none;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col font-sans antialiased transition-colors duration-200">
+
+  <!-- Top Header -->
+  <header class="border-b border-slate-200 dark:border-slate-800/80 bg-white/80 dark:bg-slate-900/80 backdrop-blur-md sticky top-0 z-30">
+    <div class="max-w-[1600px] mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <div class="flex items-center gap-3">
+        <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-sky-500 to-indigo-600 flex items-center justify-center shadow-lg shadow-sky-500/20">
+          <svg class="w-5 h-5 text-white" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M12 2C9 6.5 9 17.5 12 22C15 17.5 15 6.5 12 2Z" />
+            <path d="M2 12H22" stroke-dasharray="2 2" />
+            <path d="M3 8H12L21 16" stroke-opacity="0.85" />
+          </svg>
+        </div>
+        <div>
+          <h1 class="text-sm sm:text-base font-bold tracking-tight leading-none">Optics Lab</h1>
+          <p class="text-[11px] sm:text-xs text-slate-500 dark:text-slate-400 mt-0.5">Interactive Lens Ray Diagram Simulator</p>
+        </div>
+      </div>
+
+      <!-- Mode Switch (2D / 3D) -->
+      <div class="flex items-center gap-2">
+        <div class="inline-flex p-1 rounded-xl bg-slate-100 dark:bg-slate-800/90 border border-slate-200 dark:border-slate-700/70">
+          <button id="btnMode2D" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-sm flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <rect x="3" y="3" width="18" height="18" rx="2" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="12" y1="3" x2="12" y2="21" />
+            </svg>
+            2D Diagram
+          </button>
+          <button id="btnMode3D" class="px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5">
+            <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+            3D View
+          </button>
+        </div>
+
+        <!-- Theme Toggle -->
+        <button id="btnTheme" title="Toggle Light/Dark Mode" class="p-2 rounded-xl bg-slate-100 dark:bg-slate-800 border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-300 hover:text-sky-500 transition-colors">
+          <svg id="iconSun" class="w-4 h-4 hidden dark:block" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <circle cx="12" cy="12" r="5" />
+            <line x1="12" y1="1" x2="12" y2="3" />
+            <line x1="12" y1="21" x2="12" y2="23" />
+            <line x1="4.22" y1="4.22" x2="5.64" y2="5.64" />
+            <line x1="18.36" y1="18.36" x2="19.78" y2="19.78" />
+            <line x1="1" y1="12" x2="3" y2="12" />
+            <line x1="21" y1="12" x2="23" y2="12" />
+            <line x1="4.22" y1="19.78" x2="5.64" y2="18.36" />
+            <line x1="18.36" y1="5.64" x2="19.78" y2="4.22" />
+          </svg>
+          <svg id="iconMoon" class="w-4 h-4 block dark:hidden" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+            <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+          </svg>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="flex-1 max-w-[1600px] w-full mx-auto p-3 sm:p-4 flex flex-col lg:flex-row gap-4">
+
+    <!-- Left Control Sidebar -->
+    <aside class="w-full lg:w-80 xl:w-[340px] shrink-0 flex flex-col gap-3.5 order-2 lg:order-1">
+
+      <!-- Lens Type Card -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Lens Type</h2>
+        <div class="grid grid-cols-2 gap-2">
+          <button id="btnConvex" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex flex-col items-center gap-1 border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M12 2C8 7 8 17 12 22C16 17 16 7 12 2Z" />
+            </svg>
+            Convex (Converging)
+          </button>
+          <button id="btnConcave" class="py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex flex-col items-center gap-1 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800">
+            <svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+              <path d="M7 2C10 7 10 17 7 22H17C14 17 14 7 17 2H7Z" />
+            </svg>
+            Concave (Diverging)
+          </button>
+        </div>
+      </section>
+
+      <!-- Sliders Card -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm space-y-4">
+        <div class="flex items-center justify-between">
+          <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400">Parameters</h2>
+          <button id="btnReset" class="text-[11px] font-medium text-sky-600 dark:text-sky-400 hover:underline">Reset</button>
+        </div>
+
+        <!-- Focal Length -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <label for="sliderF" class="font-medium text-slate-700 dark:text-slate-300">Focal Length (|f|)</label>
+            <span id="valF" class="font-mono font-semibold text-sky-600 dark:text-sky-400">120 cm</span>
+          </div>
+          <input id="sliderF" type="range" min="40" max="240" step="1" value="120" class="w-full" />
+        </div>
+
+        <!-- Object Distance -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <label for="sliderDo" class="font-medium text-slate-700 dark:text-slate-300">Object Distance (d₀)</label>
+            <span id="valDo" class="font-mono font-semibold text-indigo-600 dark:text-indigo-400">280 cm</span>
+          </div>
+          <input id="sliderDo" type="range" min="25" max="440" step="1" value="280" class="w-full" />
+        </div>
+
+        <!-- Object Height -->
+        <div>
+          <div class="flex justify-between text-xs mb-1.5">
+            <label for="sliderHo" class="font-medium text-slate-700 dark:text-slate-300">Object Height (h₀)</label>
+            <span id="valHo" class="font-mono font-semibold text-emerald-600 dark:text-emerald-400">90 cm</span>
+          </div>
+          <input id="sliderHo" type="range" min="25" max="150" step="1" value="90" class="w-full" />
+        </div>
+
+        <p class="text-[11px] text-slate-500 dark:text-slate-400 bg-slate-100 dark:bg-slate-800/60 rounded-lg p-2.5 leading-relaxed">
+          Tip: In 2D view, drag the <strong>object</strong> directly to adjust d₀ and h₀, or drag the <strong>F</strong> markers to change focal length.
+        </p>
+      </section>
+
+      <!-- Object Selection Card -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Object Shape</h2>
+        <div class="grid grid-cols-3 gap-1.5 mb-3">
+          <button data-obj="arrow" class="obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 transition-all">↑ Arrow</button>
+          <button data-obj="candle" class="obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">🕯️ Candle</button>
+          <button data-obj="tree" class="obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">🌲 Tree</button>
+          <button data-obj="bulb" class="obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">💡 Bulb</button>
+          <button data-obj="letterF" class="obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all">Letter F</button>
+          <button id="btnUploadObj" class="py-2 px-1 rounded-xl text-[11px] font-semibold border border-dashed border-slate-300 dark:border-slate-600 text-slate-600 dark:text-slate-300 hover:border-sky-500 hover:text-sky-500 transition-all">
+            + Image
+          </button>
+        </div>
+        <input id="fileInput" type="file" accept="image/*" class="hidden" />
+        <div id="customImgStatus" class="hidden text-[11px] text-emerald-600 dark:text-emerald-400 flex items-center justify-between bg-emerald-50 dark:bg-emerald-500/10 border border-emerald-200 dark:border-emerald-500/20 rounded-lg px-2.5 py-1.5">
+          <span class="truncate pr-2" id="customImgName">Custom image loaded</span>
+          <button id="btnClearImg" class="font-semibold hover:underline shrink-0">Remove</button>
+        </div>
+      </section>
+
+      <!-- Display & Ray Toggles -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-3">Rays & Overlay</h2>
+        <div class="space-y-2 text-xs">
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-amber-400 inline-block"></span> Parallel Ray</span>
+            <input id="chkRay1" type="checkbox" checked class="accent-amber-500 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-cyan-400 inline-block"></span> Central Ray (O)</span>
+            <input id="chkRay2" type="checkbox" checked class="accent-cyan-500 w-4 h-4 rounded" />
+          </label>
+          <label class="flex items-center justify-between cursor-pointer select-none">
+            <span class="flex items-center gap-2"><span class="w-3 h-1 rounded-full bg-emerald-400 inline-block"></span> Focal Ray (F)</span>
+            <input id="chkRay3" type="checkbox" checked class="accent-emerald-500 w-4 h-4 rounded" />
+          </label>
+          <div class="border-t border-slate-200 dark:border-slate-800 my-2 pt-2 grid grid-cols-2 gap-2">
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
+              <input id="chkGrid" type="checkbox" checked class="accent-sky-500 rounded" /> Grid
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
+              <input id="chkLabels" type="checkbox" checked class="accent-sky-500 rounded" /> Labels
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
+              <input id="chkMarkers" type="checkbox" checked class="accent-sky-500 rounded" /> F / 2F
+            </label>
+            <label class="flex items-center gap-2 cursor-pointer select-none text-slate-600 dark:text-slate-300">
+              <input id="chkEquation" type="checkbox" checked class="accent-sky-500 rounded" /> Equation
+            </label>
+          </div>
+        </div>
+      </section>
+
+      <!-- Presets Card -->
+      <section class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <h2 class="text-xs font-semibold uppercase tracking-wider text-slate-500 dark:text-slate-400 mb-2.5">Quick Presets</h2>
+        <div class="flex flex-wrap gap-1.5">
+          <button data-preset="beyond2f" class="preset-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-slate-700 dark:text-slate-300 transition-colors">Beyond 2F</button>
+          <button data-preset="at2f" class="preset-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-slate-700 dark:text-slate-300 transition-colors">At 2F</button>
+          <button data-preset="betweenf2f" class="preset-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-slate-700 dark:text-slate-300 transition-colors">Between F & 2F</button>
+          <button data-preset="insidef" class="preset-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-slate-700 dark:text-slate-300 transition-colors">Inside F (Magnifier)</button>
+          <button data-preset="concave" class="preset-btn px-2.5 py-1.5 rounded-lg text-[11px] font-medium bg-slate-100 dark:bg-slate-800 hover:bg-sky-100 dark:hover:bg-sky-900/40 text-slate-700 dark:text-slate-300 transition-colors">Concave Diverging</button>
+        </div>
+      </section>
+    </aside>
+
+    <!-- Right Viewport & Equation Readout -->
+    <div class="flex-1 flex flex-col gap-3.5 order-1 lg:order-2 min-w-0">
+
+      <!-- Canvas / 3D Container -->
+      <div class="relative w-full h-[460px] sm:h-[540px] lg:h-[600px] bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl shadow-sm overflow-hidden">
+        <!-- 2D Canvas -->
+        <canvas id="canvas2D" class="w-full h-full block cursor-grab active:cursor-grabbing"></canvas>
+
+        <!-- 3D Container -->
+        <div id="container3D" class="w-full h-full hidden relative">
+          <div class="absolute bottom-3 left-3 z-10 pointer-events-none bg-slate-900/75 text-slate-200 text-[11px] px-3 py-1.5 rounded-lg backdrop-blur-sm border border-slate-700/60">
+            1-finger drag to orbit • 2-finger drag to pan • Pinch to zoom
+          </div>
+          <button id="btnResetCam" class="absolute top-3 right-3 z-10 bg-slate-900/80 hover:bg-slate-800 text-slate-200 text-[11px] font-medium px-3 py-1.5 rounded-lg border border-slate-700/70 backdrop-blur-sm transition-colors">
+            Reset Camera
+          </button>
+        </div>
+
+        <!-- View Badge -->
+        <div id="viewBadge" class="absolute top-3 left-3 pointer-events-none bg-white/80 dark:bg-slate-900/80 backdrop-blur-sm border border-slate-200 dark:border-slate-700/70 rounded-lg px-2.5 py-1 text-[11px] font-semibold text-slate-600 dark:text-slate-300">
+          2D Ray Diagram
+        </div>
+      </div>
+
+      <!-- Thin Lens Equation & Live Readout Card -->
+      <section id="equationCard" class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 rounded-2xl p-4 shadow-sm">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <!-- Equation Formula -->
+          <div class="flex items-center gap-3">
+            <div class="px-3 py-2 rounded-xl bg-slate-100 dark:bg-slate-800/80 border border-slate-200 dark:border-slate-700/70 font-mono text-xs sm:text-sm whitespace-nowrap">
+              <span class="text-sky-600 dark:text-sky-400">1/f</span>
+              <span class="mx-1 text-slate-400">=</span>
+              <span class="text-indigo-600 dark:text-indigo-400">1/d₀</span>
+              <span class="mx-1 text-slate-400">+</span>
+              <span class="text-rose-600 dark:text-rose-400">1/dᵢ</span>
+            </div>
+            <div id="eqSub" class="font-mono text-xs text-slate-500 dark:text-slate-400 hidden sm:block">
+              1/120 = 1/280 + 1/210.0
+            </div>
+          </div>
+
+          <!-- Nature Badges -->
+          <div id="natureBadges" class="flex flex-wrap gap-1.5">
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300">Real</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300">Inverted</span>
+            <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">Reduced</span>
+          </div>
+        </div>
+
+        <!-- Readout Grid -->
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-3 mt-4 pt-4 border-t border-slate-100 dark:border-slate-800">
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Image Distance (dᵢ)</div>
+            <div id="outDi" class="font-mono text-sm sm:text-base font-bold text-rose-600 dark:text-rose-400 mt-0.5">+210.0 cm</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Image Height (hᵢ)</div>
+            <div id="outHi" class="font-mono text-sm sm:text-base font-bold text-emerald-600 dark:text-emerald-400 mt-0.5">-67.5 cm</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Magnification (M)</div>
+            <div id="outM" class="font-mono text-sm sm:text-base font-bold text-sky-600 dark:text-sky-400 mt-0.5">-0.75×</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-slate-50 dark:bg-slate-800/40">
+            <div class="text-[11px] text-slate-500 dark:text-slate-400">Signed Focal (f)</div>
+            <div id="outF" class="font-mono text-sm sm:text-base font-bold text-indigo-600 dark:text-indigo-400 mt-0.5">+120 cm</div>
+          </div>
+        </div>
+      </section>
+
+    </div>
+  </main>
+
+  <script>
+    // =========================================================================
+    // STATE & PHYSICS MODEL
+    // =========================================================================
+    const state = {
+      lensType: 'convex', // 'convex' | 'concave'
+      fMag: 120,          // positive magnitude of focal length (cm)
+      do: 280,            // object distance (positive, left of lens)
+      ho: 90,             // object height (positive, upright)
+      objectShape: 'arrow', // 'arrow' | 'candle' | 'tree' | 'bulb' | 'letterF' | 'custom'
+      customImage: null,  // HTMLImageElement
+      customImageName: '',
+      mode: '2d',         // '2d' | '3d'
+      showRay1: true,
+      showRay2: true,
+      showRay3: true,
+      showGrid: true,
+      showLabels: true,
+      showMarkers: true,
+      showEquation: true,
+      isDark: true
+    };
+
+    function computeOptics() {
+      const f = state.lensType === 'convex' ? state.fMag : -state.fMag;
+      const dObj = state.do;
+      const hObj = state.ho;
+
+      const denom = dObj - f;
+      const isInfinity = Math.abs(denom) < 0.8;
+
+      let di, m, hi;
+      if (isInfinity) {
+        di = Infinity;
+        m = Infinity;
+        hi = Infinity;
+      } else {
+        di = (f * dObj) / denom;
+        m = -di / dObj;
+        hi = m * hObj;
+      }
+
+      const isReal = !isInfinity && di > 0;
+      const isVirtual = !isInfinity && di < 0;
+      const isUpright = !isInfinity && m > 0;
+      const absM = Math.abs(m);
+      let sizeDesc = 'Same Size';
+      if (isInfinity) sizeDesc = 'Infinite';
+      else if (absM > 1.03) sizeDesc = 'Enlarged';
+      else if (absM < 0.97) sizeDesc = 'Reduced';
+
+      return { f, dObj, hObj, di, m, hi, isInfinity, isReal, isVirtual, isUpright, sizeDesc };
+    }
+
+    // =========================================================================
+    // UI REFERENCES & BINDINGS
+    // =========================================================================
+    const el = {
+      canvas2D: document.getElementById('canvas2D'),
+      container3D: document.getElementById('container3D'),
+      viewBadge: document.getElementById('viewBadge'),
+      btnMode2D: document.getElementById('btnMode2D'),
+      btnMode3D: document.getElementById('btnMode3D'),
+      btnTheme: document.getElementById('btnTheme'),
+      btnConvex: document.getElementById('btnConvex'),
+      btnConcave: document.getElementById('btnConcave'),
+      btnReset: document.getElementById('btnReset'),
+      sliderF: document.getElementById('sliderF'),
+      sliderDo: document.getElementById('sliderDo'),
+      sliderHo: document.getElementById('sliderHo'),
+      valF: document.getElementById('valF'),
+      valDo: document.getElementById('valDo'),
+      valHo: document.getElementById('valHo'),
+      fileInput: document.getElementById('fileInput'),
+      btnUploadObj: document.getElementById('btnUploadObj'),
+      customImgStatus: document.getElementById('customImgStatus'),
+      customImgName: document.getElementById('customImgName'),
+      btnClearImg: document.getElementById('btnClearImg'),
+      chkRay1: document.getElementById('chkRay1'),
+      chkRay2: document.getElementById('chkRay2'),
+      chkRay3: document.getElementById('chkRay3'),
+      chkGrid: document.getElementById('chkGrid'),
+      chkLabels: document.getElementById('chkLabels'),
+      chkMarkers: document.getElementById('chkMarkers'),
+      chkEquation: document.getElementById('chkEquation'),
+      equationCard: document.getElementById('equationCard'),
+      eqSub: document.getElementById('eqSub'),
+      natureBadges: document.getElementById('natureBadges'),
+      outDi: document.getElementById('outDi'),
+      outHi: document.getElementById('outHi'),
+      outM: document.getElementById('outM'),
+      outF: document.getElementById('outF'),
+      btnResetCam: document.getElementById('btnResetCam')
+    };
+
+    function updateUIReadouts() {
+      const opt = computeOptics();
+      el.sliderF.value = state.fMag;
+      el.sliderDo.value = state.do;
+      el.sliderHo.value = state.ho;
+      el.valF.textContent = `${Math.round(state.fMag)} cm`;
+      el.valDo.textContent = `${Math.round(state.do)} cm`;
+      el.valHo.textContent = `${Math.round(state.ho)} cm`;
+
+      // Lens buttons active style
+      const activeClass = 'py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex flex-col items-center gap-1 border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300';
+      const inactiveClass = 'py-2.5 px-3 rounded-xl text-xs font-semibold border transition-all flex flex-col items-center gap-1 border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800';
+      el.btnConvex.className = state.lensType === 'convex' ? activeClass : inactiveClass;
+      el.btnConcave.className = state.lensType === 'concave' ? activeClass : inactiveClass;
+
+      // Equation card visibility
+      el.equationCard.classList.toggle('hidden', !state.showEquation);
+
+      const fStr = (opt.f > 0 ? '+' : '') + opt.f.toFixed(0);
+      el.outF.textContent = `${fStr} cm`;
+
+      if (opt.isInfinity) {
+        el.outDi.textContent = '∞';
+        el.outHi.textContent = '∞';
+        el.outM.textContent = '∞';
+        el.eqSub.textContent = `1/(${fStr}) = 1/${Math.round(opt.dObj)} + 1/∞`;
+        el.natureBadges.innerHTML = `<span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300">Image at Infinity (Parallel Rays)</span>`;
+      } else {
+        el.outDi.textContent = `${opt.di > 0 ? '+' : ''}${opt.di.toFixed(1)} cm`;
+        el.outHi.textContent = `${opt.hi > 0 ? '+' : ''}${opt.hi.toFixed(1)} cm`;
+        el.outM.textContent = `${opt.m > 0 ? '+' : ''}${opt.m.toFixed(2)}×`;
+        el.eqSub.textContent = `1/(${fStr}) = 1/${Math.round(opt.dObj)} + 1/(${opt.di.toFixed(1)})`;
+
+        const realClass = opt.isReal
+          ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'
+          : 'bg-purple-100 text-purple-700 dark:bg-purple-500/20 dark:text-purple-300';
+        const orientClass = opt.isUpright
+          ? 'bg-teal-100 text-teal-700 dark:bg-teal-500/20 dark:text-teal-300'
+          : 'bg-amber-100 text-amber-700 dark:bg-amber-500/20 dark:text-amber-300';
+
+        el.natureBadges.innerHTML = `
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${realClass}">${opt.isReal ? 'Real' : 'Virtual'}</span>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold ${orientClass}">${opt.isUpright ? 'Upright' : 'Inverted'}</span>
+          <span class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-sky-100 text-sky-700 dark:bg-sky-500/20 dark:text-sky-300">${opt.sizeDesc}</span>
+        `;
+      }
+    }
+
+    function updateAll() {
+      updateUIReadouts();
+      if (state.mode === '2d') {
+        render2D();
+      } else {
+        update3DScene();
+      }
+    }
+
+    // Bind events
+    el.btnConvex.addEventListener('click', () => { state.lensType = 'convex'; updateAll(); });
+    el.btnConcave.addEventListener('click', () => { state.lensType = 'concave'; updateAll(); });
+    el.sliderF.addEventListener('input', (e) => { state.fMag = parseFloat(e.target.value); updateAll(); });
+    el.sliderDo.addEventListener('input', (e) => { state.do = parseFloat(e.target.value); updateAll(); });
+    el.sliderHo.addEventListener('input', (e) => { state.ho = parseFloat(e.target.value); updateAll(); });
+    el.btnReset.addEventListener('click', () => {
+      state.lensType = 'convex';
+      state.fMag = 120;
+      state.do = 280;
+      state.ho = 90;
+      updateAll();
+    });
+
+    el.chkRay1.addEventListener('change', (e) => { state.showRay1 = e.target.checked; updateAll(); });
+    el.chkRay2.addEventListener('change', (e) => { state.showRay2 = e.target.checked; updateAll(); });
+    el.chkRay3.addEventListener('change', (e) => { state.showRay3 = e.target.checked; updateAll(); });
+    el.chkGrid.addEventListener('change', (e) => { state.showGrid = e.target.checked; updateAll(); });
+    el.chkLabels.addEventListener('change', (e) => { state.showLabels = e.target.checked; updateAll(); });
+    el.chkMarkers.addEventListener('change', (e) => { state.showMarkers = e.target.checked; updateAll(); });
+    el.chkEquation.addEventListener('change', (e) => { state.showEquation = e.target.checked; updateUIReadouts(); });
+
+    // Object shape buttons
+    document.querySelectorAll('.obj-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        state.objectShape = btn.dataset.obj;
+        updateObjBtnStyles();
+        if (state.mode === '3d') rebuild3DObjectAndImage();
+        updateAll();
+      });
+    });
+
+    function updateObjBtnStyles() {
+      document.querySelectorAll('.obj-btn').forEach(btn => {
+        const isActive = btn.dataset.obj === state.objectShape;
+        btn.className = isActive
+          ? 'obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-sky-500 bg-sky-50 dark:bg-sky-500/15 text-sky-700 dark:text-sky-300 transition-all'
+          : 'obj-btn py-2 px-1 rounded-xl text-[11px] font-semibold border border-slate-200 dark:border-slate-700 text-slate-600 dark:text-slate-400 hover:bg-slate-50 dark:hover:bg-slate-800 transition-all';
+      });
+    }
+
+    // Custom Image Upload
+    el.btnUploadObj.addEventListener('click', () => el.fileInput.click());
+    el.fileInput.addEventListener('change', (e) => {
+      const file = e.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          state.customImage = img;
+          state.customImageName = file.name;
+          state.objectShape = 'custom';
+          el.customImgName.textContent = file.name;
+          el.customImgStatus.classList.remove('hidden');
+          updateObjBtnStyles();
+          if (state.mode === '3d') rebuild3DObjectAndImage();
+          updateAll();
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    });
+    el.btnClearImg.addEventListener('click', () => {
+      state.customImage = null;
+      state.customImageName = '';
+      state.objectShape = 'arrow';
+      el.customImgStatus.classList.add('hidden');
+      el.fileInput.value = '';
+      updateObjBtnStyles();
+      if (state.mode === '3d') rebuild3DObjectAndImage();
+      updateAll();
+    });
+
+    // Presets
+    document.querySelectorAll('.preset-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const p = btn.dataset.preset;
+        if (p === 'beyond2f') { state.lensType = 'convex'; state.fMag = 110; state.do = 310; state.ho = 85; }
+        if (p === 'at2f') { state.lensType = 'convex'; state.fMag = 120; state.do = 240; state.ho = 85; }
+        if (p === 'betweenf2f') { state.lensType = 'convex'; state.fMag = 120; state.do = 180; state.ho = 65; }
+        if (p === 'insidef') { state.lensType = 'convex'; state.fMag = 150; state.do = 85; state.ho = 55; }
+        if (p === 'concave') { state.lensType = 'concave'; state.fMag = 120; state.do = 220; state.ho = 95; }
+        updateAll();
+      });
+    });
+
+    // Theme toggle
+    el.btnTheme.addEventListener('click', () => {
+      state.isDark = !state.isDark;
+      document.documentElement.classList.toggle('dark', state.isDark);
+      updateAll();
+      if (scene3D) {
+        scene3D.background = new THREE.Color(state.isDark ? 0x090f1d : 0xf1f5f9);
+      }
+    });
+
+    // Mode switch
+    el.btnMode2D.addEventListener('click', () => setMode('2d'));
+    el.btnMode3D.addEventListener('click', () => setMode('3d'));
+
+    function setMode(mode) {
+      state.mode = mode;
+      const is2D = mode === '2d';
+      el.canvas2D.classList.toggle('hidden', !is2D);
+      el.container3D.classList.toggle('hidden', is2D);
+      el.viewBadge.textContent = is2D ? '2D Ray Diagram' : '3D Optical Bench';
+
+      const activeBtn = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all bg-white dark:bg-slate-700 text-sky-600 dark:text-sky-400 shadow-sm flex items-center gap-1.5';
+      const inactiveBtn = 'px-3 py-1.5 rounded-lg text-xs font-semibold transition-all text-slate-600 dark:text-slate-400 hover:text-slate-900 dark:hover:text-white flex items-center gap-1.5';
+      el.btnMode2D.className = is2D ? activeBtn : inactiveBtn;
+      el.btnMode3D.className = is2D ? inactiveBtn : activeBtn;
+
+      if (is2D) {
+        resizeCanvas2D();
+        render2D();
+      } else {
+        if (!renderer3D) init3D();
+        resize3D();
+        update3DScene();
+      }
+    }
+
+    // =========================================================================
+    // 2D HIGH-DPI CANVAS ENGINE
+    // =========================================================================
+    const ctx = el.canvas2D.getContext('2d');
+    let canvasW = 800, canvasH = 500, originX = 400, originY = 250, scale = 1;
+
+    function resizeCanvas2D() {
+      const rect = el.canvas2D.parentElement.getBoundingClientRect();
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      canvasW = rect.width;
+      canvasH = rect.height;
+      el.canvas2D.width = canvasW * dpr;
+      el.canvas2D.height = canvasH * dpr;
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      originX = canvasW / 2;
+      originY = canvasH / 2;
+      // Adaptive scale so 440cm fits comfortably on half the screen
+      scale = Math.min(canvasW / 960, canvasH / 460);
+    }
+
+    function toScreen(x, y) {
+      return { sx: originX + x * scale, sy: originY - y * scale };
+    }
+
+    function toWorld(sx, sy) {
+      return { wx: (sx - originX) / scale, wy: (originY - sy) / scale };
+    }
+
+    function drawArrowHead(x1, y1, x2, y2, size = 8, color = '#fff') {
+      const angle = Math.atan2(y2 - y1, x2 - x1);
+      ctx.save();
+      ctx.fillStyle = color;
+      ctx.beginPath();
+      ctx.moveTo(x2, y2);
+      ctx.lineTo(x2 - size * Math.cos(angle - Math.PI / 6), y2 - size * Math.sin(angle - Math.PI / 6));
+      ctx.lineTo(x2 - size * Math.cos(angle + Math.PI / 6), y2 - size * Math.sin(angle + Math.PI / 6));
+      ctx.closePath();
+      ctx.fill();
+      ctx.restore();
+    }
+
+    function drawLineWithArrow(wx1, wy1, wx2, wy2, color, dashed = false, arrowAt = 0.55) {
+      const p1 = toScreen(wx1, wy1);
+      const p2 = toScreen(wx2, wy2);
+      ctx.save();
+      ctx.strokeStyle = color;
+      ctx.lineWidth = dashed ? 1.8 : 2.3;
+      if (dashed) ctx.setLineDash([7, 6]);
+      ctx.beginPath();
+      ctx.moveTo(p1.sx, p1.sy);
+      ctx.lineTo(p2.sx, p2.sy);
+      ctx.stroke();
+      ctx.restore();
+
+      if (!dashed && arrowAt !== null) {
+        const mx = p1.sx + (p2.sx - p1.sx) * arrowAt;
+        const my = p1.sy + (p2.sy - p1.sy) * arrowAt;
+        drawArrowHead(p1.sx, p1.sy, mx, my, 8, color);
+      }
+    }
+
+    function drawObjectGraphic(x, h, isImage, isVirtual) {
+      const base = toScreen(x, 0);
+      const tip = toScreen(x, h);
+      const pxH = base.sy - tip.sy; // positive if upright
+      const absH = Math.abs(pxH);
+      const dir = pxH >= 0 ? 1 : -1;
+
+      ctx.save();
+      if (isVirtual) ctx.globalAlpha = 0.55;
+
+      const color = isImage ? '#f43f5e' : '#38bdf8';
+
+      if (state.objectShape === 'custom' && state.customImage) {
+        const aspect = state.customImage.width / Math.max(1, state.customImage.height);
+        const drawH = absH;
+        const drawW = Math.min(drawH * aspect, 180 * scale);
+        ctx.translate(base.sx, base.sy);
+        if (dir < 0) ctx.scale(1, -1);
+        ctx.drawImage(state.customImage, -drawW / 2, -drawH, drawW, drawH);
+        if (isVirtual) {
+          ctx.strokeStyle = color;
+          ctx.setLineDash([5, 4]);
+          ctx.lineWidth = 1.5;
+          ctx.strokeRect(-drawW / 2, -drawH, drawW, drawH);
+        }
+      } else if (state.objectShape === 'candle') {
+        ctx.translate(base.sx, base.sy);
+        if (dir < 0) ctx.scale(1, -1);
+        const w = Math.max(10, absH * 0.22);
+        // Wax body
+        ctx.fillStyle = isImage ? '#fda4af' : '#e0f2fe';
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 2;
+        if (isVirtual) ctx.setLineDash([4, 3]);
+        ctx.beginPath();
+        ctx.roundRect(-w / 2, -absH * 0.72, w, absH * 0.72, 3);
+        ctx.fill();
+        ctx.stroke();
+        // Wick
+        ctx.setLineDash([]);
+        ctx.strokeStyle = state.isDark ? '#cbd5e1' : '#334155';
+        ctx.beginPath();
+        ctx.moveTo(0, -absH * 0.72);
+        ctx.lineTo(0, -absH * 0.79);
+        ctx.stroke();
+        // Flame
+        ctx.fillStyle = '#fb923c';
+        ctx.beginPath();
+        ctx.ellipse(0, -absH * 0.89, w * 0.36, absH * 0.11, 0, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.fillStyle = '#fef08a';
+        ctx.beginPath();
+        ctx.ellipse(0, -absH * 0.87, w * 0.18, absH * 0.06, 0, 0, Math.PI * 2);
+        ctx.fill();
+      } else if (state.objectShape === 'tree') {
+        ctx.translate(base.sx, base.sy);
+        if (dir < 0) ctx.scale(1, -1);
+        const w = Math.max(16, absH * 0.55);
+        // Trunk
+        ctx.fillStyle = '#92400e';
+        ctx.fillRect(-w * 0.12, -absH * 0.28, w * 0.24, absH * 0.28);
+        // Foliage
+        ctx.fillStyle = isImage ? '#fb7185' : '#10b981';
+        ctx.strokeStyle = isImage ? '#e11d48' : '#059669';
+        ctx.lineWidth = 1.5;
+        ctx.beginPath();
+        ctx.moveTo(0, -absH);
+        ctx.lineTo(-w * 0.5, -absH * 0.25);
+        ctx.lineTo(w * 0.5, -absH * 0.25);
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      } else if (state.objectShape === 'bulb') {
+        ctx.translate(base.sx, base.sy);
+        if (dir < 0) ctx.scale(1, -1);
+        const r = Math.max(8, absH * 0.26);
+        // Base
+        ctx.fillStyle = '#64748b';
+        ctx.fillRect(-r * 0.45, -absH * 0.22, r * 0.9, absH * 0.22);
+        // Stem
+        ctx.strokeStyle = '#64748b';
+        ctx.lineWidth = 3;
+        ctx.beginPath();
+        ctx.moveTo(0, -absH * 0.22);
+        ctx.lineTo(0, -absH + r * 1.9);
+        ctx.stroke();
+        // Glass bulb
+        ctx.fillStyle = isImage ? '#fda4af' : '#fef08a';
+        ctx.strokeStyle = '#f59e0b';
+        ctx.lineWidth = 2;
+        ctx.beginPath();
+        ctx.arc(0, -absH + r, r, 0, Math.PI * 2);
+        ctx.fill();
+        ctx.stroke();
+      } else if (state.objectShape === 'letterF') {
+        ctx.translate(base.sx, base.sy);
+        if (dir < 0) ctx.scale(1, -1);
+        ctx.fillStyle = color;
+        ctx.font = `700 ${Math.max(14, absH * 1.15)}px Inter, sans-serif`;
+        ctx.textAlign = 'center';
+        ctx.textBaseline = 'bottom';
+        ctx.fillText('F', 0, absH * 0.08);
+      } else {
+        // Default Classroom Arrow
+        ctx.strokeStyle = color;
+        ctx.lineWidth = 3.5;
+        if (isVirtual) ctx.setLineDash([7, 5]);
+        ctx.beginPath();
+        ctx.moveTo(base.sx, base.sy);
+        ctx.lineTo(tip.sx, tip.sy);
+        ctx.stroke();
+        ctx.setLineDash([]);
+        drawArrowHead(base.sx, base.sy, tip.sx, tip.sy, Math.max(10, Math.min(16, absH * 0.25)), color);
+      }
+
+      ctx.restore();
+
+      // Label
+      if (state.showLabels) {
+        ctx.save();
+        ctx.font = '600 12px Inter, sans-serif';
+        ctx.fillStyle = color;
+        ctx.textAlign = 'center';
+        const label = isImage ? (isVirtual ? 'Virtual Image' : 'Real Image') : 'Object';
+        ctx.fillText(label, base.sx, tip.sy + (dir > 0 ? -12 : 20));
+        ctx.restore();
+      }
+    }
+
+    function drawLens2D() {
+      const lensH = Math.min(canvasH * 0.78, 360 * scale);
+      const top = originY - lensH / 2;
+      const bot = originY + lensH / 2;
+      const halfW = state.lensType === 'convex' ? Math.max(14, 24 * scale) : Math.max(18, 28 * scale);
+      const waistW = Math.max(5, 8 * scale);
+
+      ctx.save();
+      const grad = ctx.createLinearGradient(originX - halfW, 0, originX + halfW, 0);
+      if (state.isDark) {
+        grad.addColorStop(0, 'rgba(56, 189, 248, 0.14)');
+        grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.30)');
+        grad.addColorStop(1, 'rgba(56, 189, 248, 0.14)');
+      } else {
+        grad.addColorStop(0, 'rgba(14, 165, 233, 0.12)');
+        grad.addColorStop(0.5, 'rgba(186, 230, 253, 0.42)');
+        grad.addColorStop(1, 'rgba(14, 165, 233, 0.12)');
+      }
+
+      ctx.fillStyle = grad;
+      ctx.strokeStyle = state.isDark ? '#38bdf8' : '#0284c7';
+      ctx.lineWidth = 2;
+
+      ctx.beginPath();
+      if (state.lensType === 'convex') {
+        ctx.moveTo(originX, top);
+        ctx.quadraticCurveTo(originX + halfW * 1.45, originY, originX, bot);
+        ctx.quadraticCurveTo(originX - halfW * 1.45, originY, originX, top);
+      } else {
+        ctx.moveTo(originX - halfW * 0.7, top);
+        ctx.lineTo(originX + halfW * 0.7, top);
+        ctx.quadraticCurveTo(originX + waistW * 0.3, originY, originX + halfW * 0.7, bot);
+        ctx.lineTo(originX - halfW * 0.7, bot);
+        ctx.quadraticCurveTo(originX - waistW * 0.3, originY, originX - halfW * 0.7, top);
+      }
+      ctx.closePath();
+      ctx.fill();
+      ctx.stroke();
+
+      // Center optical plane line (subtle dashed)
+      ctx.strokeStyle = state.isDark ? 'rgba(56, 189, 248, 0.3)' : 'rgba(2, 132, 199, 0.3)';
+      ctx.setLineDash([4, 4]);
+      ctx.beginPath();
+      ctx.moveTo(originX, top - 16);
+      ctx.lineTo(originX, bot + 16);
+      ctx.stroke();
+      ctx.restore();
+    }
+
+    function render2D() {
+      ctx.clearRect(0, 0, canvasW, canvasH);
+
+      // Background
+      ctx.fillStyle = state.isDark ? '#090f1d' : '#f8fafc';
+      ctx.fillRect(0, 0, canvasW, canvasH);
+
+      // Grid
+      if (state.showGrid) {
+        const step = 40;
+        ctx.save();
+        ctx.strokeStyle = state.isDark ? 'rgba(148, 163, 184, 0.08)' : 'rgba(100, 116, 139, 0.12)';
+        ctx.lineWidth = 1;
+        for (let x = -560; x <= 560; x += step) {
+          const sx = originX + x * scale;
+          if (sx >= 0 && sx <= canvasW) {
+            ctx.beginPath(); ctx.moveTo(sx, 0); ctx.lineTo(sx, canvasH); ctx.stroke();
+          }
+        }
+        for (let y = -320; y <= 320; y += step) {
+          const sy = originY - y * scale;
+          if (sy >= 0 && sy <= canvasH) {
+            ctx.beginPath(); ctx.moveTo(0, sy); ctx.lineTo(canvasW, sy); ctx.stroke();
+          }
+        }
+        ctx.restore();
+      }
+
+      // Principal Axis
+      ctx.save();
+      ctx.strokeStyle = state.isDark ? 'rgba(148, 163, 184, 0.55)' : 'rgba(71, 85, 105, 0.55)';
+      ctx.lineWidth = 1.6;
+      ctx.beginPath();
+      ctx.moveTo(0, originY);
+      ctx.lineTo(canvasW, originY);
+      ctx.stroke();
+      ctx.restore();
+
+      const opt = computeOptics();
+      const fMag = state.fMag;
+
+      // Lens
+      drawLens2D();
+
+      // F & 2F Markers
+      if (state.showMarkers) {
+        const pts = [
+          { x: -2 * fMag, label: '2F' },
+          { x: -fMag, label: 'F', draggable: true },
+          { x: 0, label: 'O' },
+          { x: fMag, label: "F'", draggable: true },
+          { x: 2 * fMag, label: "2F'" }
+        ];
+        pts.forEach(p => {
+          const s = toScreen(p.x, 0);
+          ctx.save();
+          ctx.fillStyle = p.draggable ? '#38bdf8' : (state.isDark ? '#94a3b8' : '#475569');
+          ctx.beginPath();
+          ctx.arc(s.sx, s.sy, p.draggable ? 5.5 : 3.5, 0, Math.PI * 2);
+          ctx.fill();
+          if (state.showLabels) {
+            ctx.font = p.draggable ? '700 12px Inter, sans-serif' : '600 11px Inter, sans-serif';
+            ctx.textAlign = 'center';
+            ctx.fillText(p.label, s.sx, s.sy + 20);
+          }
+          ctx.restore();
+        });
+      }
+
+      // Draw Principal Rays
+      const ox = -opt.dObj;
+      const oy = opt.hObj;
+      const farX = canvasW / (2 * scale) + 40;
+
+      // 1) Parallel Ray (Amber)
+      if (state.showRay1) {
+        const c1 = '#f59e0b';
+        drawLineWithArrow(ox, oy, 0, oy, c1, false, 0.55);
+        if (state.lensType === 'convex') {
+          const slope = -oy / fMag;
+          drawLineWithArrow(0, oy, farX, oy + slope * farX, c1, false, 0.4);
+          if (opt.isVirtual) {
+            drawLineWithArrow(0, oy, -farX, oy - slope * farX, c1, true, null);
+          }
+        } else {
+          const slope = oy / fMag;
+          drawLineWithArrow(0, oy, farX, oy + slope * farX, c1, false, 0.4);
+          drawLineWithArrow(0, oy, -fMag, 0, c1, true, null);
+        }
+      }
+
+      // 2) Central Ray (Cyan)
+      if (state.showRay2) {
+        const c2 = '#06b6d4';
+        const slope = oy / ox;
+        drawLineWithArrow(ox, oy, 0, 0, c2, false, 0.55);
+        drawLineWithArrow(0, 0, farX, slope * farX, c2, false, 0.4);
+        if (opt.isVirtual && state.lensType === 'convex') {
+          drawLineWithArrow(ox, oy, -farX, -slope * farX, c2, true, null);
+        }
+      }
+
+      // 3) Focal Ray (Emerald)
+      if (state.showRay3) {
+        const c3 = '#10b981';
+        if (state.lensType === 'convex') {
+          const denom = ox + fMag;
+          if (Math.abs(denom) > 1) {
+            const slope = -oy / denom;
+            const yLens = oy + slope * (0 - ox);
+            drawLineWithArrow(ox, oy, 0, yLens, c3, false, 0.55);
+            drawLineWithArrow(0, yLens, farX, yLens, c3, false, 0.45);
+            if (opt.isVirtual) {
+              drawLineWithArrow(0, yLens, -farX, yLens, c3, true, null);
+            }
+          }
+        } else {
+          // Aimed toward F' on right side
+          const slope = -oy / (fMag - ox);
+          const yLens = oy + slope * (0 - ox);
+          drawLineWithArrow(ox, oy, 0, yLens, c3, false, 0.55);
+          drawLineWithArrow(0, yLens, fMag, 0, c3, true, null);
+          drawLineWithArrow(0, yLens, farX, yLens, c3, false, 0.45);
+          drawLineWithArrow(0, yLens, -farX, yLens, c3, true, null);
+        }
+      }
+
+      // Object & Image drawn on top of rays
+      drawObjectGraphic(ox, oy, false, false);
+      if (!opt.isInfinity) {
+        drawObjectGraphic(opt.di, opt.hi, true, opt.isVirtual);
+      }
+    }
+
+    // Direct Dragging on 2D Canvas
+    let dragging = null; // 'object' | 'fLeft' | 'fRight'
+
+    function getPointerPos(e) {
+      const rect = el.canvas2D.getBoundingClientRect();
+      return { x: e.clientX - rect.left, y: e.clientY - rect.top };
+    }
+
+    el.canvas2D.addEventListener('pointerdown', (e) => {
+      const pos = getPointerPos(e);
+      const objBase = toScreen(-state.do, 0);
+      const objTip = toScreen(-state.do, state.ho);
+      const fL = toScreen(-state.fMag, 0);
+      const fR = toScreen(state.fMag, 0);
+
+      // Hit test object vertical bar / tip
+      if (Math.abs(pos.x - objBase.sx) < 22 && pos.y >= Math.min(objBase.sy, objTip.sy) - 22 && pos.y <= Math.max(objBase.sy, objTip.sy) + 16) {
+        dragging = 'object';
+      } else if (Math.hypot(pos.x - fL.sx, pos.y - fL.sy) < 18) {
+        dragging = 'fLeft';
+      } else if (Math.hypot(pos.x - fR.sx, pos.y - fR.sy) < 18) {
+        dragging = 'fRight';
+      }
+      if (dragging) el.canvas2D.setPointerCapture(e.pointerId);
+    });
+
+    el.canvas2D.addEventListener('pointermove', (e) => {
+      if (!dragging) return;
+      const pos = getPointerPos(e);
+      const w = toWorld(pos.x, pos.y);
+      if (dragging === 'object') {
+        state.do = Math.max(25, Math.min(440, -w.wx));
+        state.ho = Math.max(25, Math.min(150, w.wy));
+      } else if (dragging === 'fLeft') {
+        state.fMag = Math.max(40, Math.min(240, -w.wx));
+      } else if (dragging === 'fRight') {
+        state.fMag = Math.max(40, Math.min(240, w.wx));
+      }
+      updateAll();
+    });
+
+    el.canvas2D.addEventListener('pointerup', () => { dragging = null; });
+    el.canvas2D.addEventListener('pointercancel', () => { dragging = null; });
+
+    // =========================================================================
+    // 3D OPTICAL BENCH ENGINE (THREE.JS)
+    // =========================================================================
+    let scene3D, camera3D, renderer3D;
+    let lensGroup3D, raysGroup3D, markersGroup3D, objGroup3D, imgGroup3D;
+    let camTheta = 0.45, camPhi = 1.25, camDist = 680;
+    let camTarget = { x: 0, y: 0, z: 0 };
+    let isOrbiting = false, lastPointer = { x: 0, y: 0 };
+    const activeTouchPointers = new Map();
+    let lastPinchDist = null;
+    let lastTwoFingerMid = null;
+    const panRightVec = new THREE.Vector3();
+    const panUpVec = new THREE.Vector3();
+    const panForwardVec = new THREE.Vector3();
+
+    function init3D() {
+      const w = el.container3D.clientWidth || 800;
+      const h = el.container3D.clientHeight || 500;
+
+      scene3D = new THREE.Scene();
+      scene3D.background = new THREE.Color(state.isDark ? 0x090f1d : 0xf1f5f9);
+
+      camera3D = new THREE.PerspectiveCamera(45, w / h, 1, 4000);
+      updateCamera3D();
+
+      renderer3D = new THREE.WebGLRenderer({ antialias: true });
+      renderer3D.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer3D.setSize(w, h);
+      el.container3D.appendChild(renderer3D.domElement);
+
+      // Lighting
+      scene3D.add(new THREE.AmbientLight(0xffffff, 0.72));
+      const dirLight = new THREE.DirectionalLight(0xffffff, 0.85);
+      dirLight.position.set(220, 360, 300);
+      scene3D.add(dirLight);
+      const backLight = new THREE.DirectionalLight(0x38bdf8, 0.35);
+      backLight.position.set(-250, -120, -250);
+      scene3D.add(backLight);
+
+      // Optical Bench Grid & Principal Axis
+      const grid = new THREE.GridHelper(1100, 22, 0x334155, 0x1e293b);
+      grid.position.y = -135;
+      scene3D.add(grid);
+
+      const axisGeo = new THREE.BufferGeometry().setFromPoints([
+        new THREE.Vector3(-550, 0, 0),
+        new THREE.Vector3(550, 0, 0)
+      ]);
+      const axisMat = new THREE.LineBasicMaterial({ color: 0x64748b });
+      scene3D.add(new THREE.Line(axisGeo, axisMat));
+
+      lensGroup3D = new THREE.Group();
+      raysGroup3D = new THREE.Group();
+      markersGroup3D = new THREE.Group();
+      objGroup3D = new THREE.Group();
+      imgGroup3D = new THREE.Group();
+      scene3D.add(lensGroup3D, raysGroup3D, markersGroup3D, objGroup3D, imgGroup3D);
+
+      // Orbit Controls (Mouse) & Google Earth–style Touch Controls (1-finger Orbit, 2-finger Pan & Pinch Zoom)
+      const dom = renderer3D.domElement;
+      dom.addEventListener('pointerdown', (e) => {
+        if (e.pointerType === 'touch') {
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+          if (activeTouchPointers.size === 2) {
+            const pts = Array.from(activeTouchPointers.values());
+            lastPinchDist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            lastTwoFingerMid = {
+              x: (pts[0].x + pts[1].x) / 2,
+              y: (pts[0].y + pts[1].y) / 2
+            };
+          }
+          dom.setPointerCapture(e.pointerId);
+          return;
+        }
+        isOrbiting = true;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        dom.setPointerCapture(e.pointerId);
+      });
+      dom.addEventListener('pointermove', (e) => {
+        if (e.pointerType === 'touch') {
+          if (!activeTouchPointers.has(e.pointerId)) return;
+          const prev = activeTouchPointers.get(e.pointerId);
+          activeTouchPointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+          if (activeTouchPointers.size === 1) {
+            // 1-finger drag: Orbit (Google Earth style)
+            const dx = e.clientX - prev.x;
+            const dy = e.clientY - prev.y;
+            camTheta -= dx * 0.007;
+            camPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camPhi - dy * 0.007));
+            updateCamera3D();
+          } else if (activeTouchPointers.size === 2) {
+            // 2-finger drag: Camera-relative screen-space pan + pinch to zoom
+            const pts = Array.from(activeTouchPointers.values());
+            const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
+            const mid = {
+              x: (pts[0].x + pts[1].x) / 2,
+              y: (pts[0].y + pts[1].y) / 2
+            };
+            if (lastPinchDist !== null) {
+              const delta = lastPinchDist - dist;
+              camDist = Math.max(260, Math.min(1300, camDist + delta * 1.8));
+            }
+            if (lastTwoFingerMid !== null && camera3D) {
+              const dx = mid.x - lastTwoFingerMid.x;
+              const dy = mid.y - lastTwoFingerMid.y;
+              const panSpeed = camDist * 0.0016;
+              camera3D.getWorldDirection(panForwardVec);
+              panRightVec.crossVectors(panForwardVec, camera3D.up).normalize();
+              panUpVec.crossVectors(panRightVec, panForwardVec).normalize();
+
+              camTarget.x -= (panRightVec.x * dx - panUpVec.x * dy) * panSpeed;
+              camTarget.y -= (panRightVec.y * dx - panUpVec.y * dy) * panSpeed;
+              camTarget.z -= (panRightVec.z * dx - panUpVec.z * dy) * panSpeed;
+
+              camTarget.x = Math.max(-550, Math.min(550, camTarget.x));
+              camTarget.y = Math.max(-350, Math.min(350, camTarget.y));
+              camTarget.z = Math.max(-550, Math.min(550, camTarget.z));
+            }
+            updateCamera3D();
+            lastPinchDist = dist;
+            lastTwoFingerMid = mid;
+          }
+          return;
+        }
+        if (!isOrbiting) return;
+        const dx = e.clientX - lastPointer.x;
+        const dy = e.clientY - lastPointer.y;
+        lastPointer = { x: e.clientX, y: e.clientY };
+        camTheta -= dx * 0.007;
+        camPhi = Math.max(0.25, Math.min(Math.PI - 0.25, camPhi - dy * 0.007));
+        updateCamera3D();
+      });
+      const onPointerEnd = (e) => {
+        if (e.pointerType === 'touch') {
+          activeTouchPointers.delete(e.pointerId);
+          if (activeTouchPointers.size < 2) {
+            lastPinchDist = null;
+            lastTwoFingerMid = null;
+          }
+          return;
+        }
+        isOrbiting = false;
+      };
+      dom.addEventListener('pointerup', onPointerEnd);
+      dom.addEventListener('pointercancel', onPointerEnd);
+      dom.addEventListener('wheel', (e) => {
+        e.preventDefault();
+        camDist = Math.max(260, Math.min(1300, camDist + e.deltaY * 0.6));
+        updateCamera3D();
+      }, { passive: false });
+
+      el.btnResetCam.addEventListener('click', () => {
+        camTheta = 0.45; camPhi = 1.25; camDist = 680;
+        camTarget = { x: 0, y: 0, z: 0 };
+        updateCamera3D();
+      });
+
+      animate3D();
+    }
+
+    function updateCamera3D() {
+      if (!camera3D) return;
+      camera3D.position.set(
+        camTarget.x + camDist * Math.sin(camPhi) * Math.sin(camTheta),
+        camTarget.y + camDist * Math.cos(camPhi),
+        camTarget.z + camDist * Math.sin(camPhi) * Math.cos(camTheta)
+      );
+      camera3D.lookAt(camTarget.x, camTarget.y, camTarget.z);
+    }
+
+    function resize3D() {
+      if (!renderer3D || !camera3D) return;
+      const rect = el.container3D.getBoundingClientRect();
+      if (rect.width === 0 || rect.height === 0) return;
+      camera3D.aspect = rect.width / rect.height;
+      camera3D.updateProjectionMatrix();
+      renderer3D.setSize(rect.width, rect.height);
+    }
+
+    function animate3D() {
+      requestAnimationFrame(animate3D);
+      if (state.mode === '3d' && renderer3D && scene3D && camera3D) {
+        renderer3D.render(scene3D, camera3D);
+      }
+    }
+
+    function clearGroup(grp) {
+      while (grp.children.length > 0) {
+        const c = grp.children.pop();
+        if (c.geometry) c.geometry.dispose();
+        if (c.material) {
+          if (Array.isArray(c.material)) c.material.forEach(m => m.dispose());
+          else c.material.dispose();
+        }
+      }
+    }
+
+    function create3DLens() {
+      clearGroup(lensGroup3D);
+      const R = 135;
+      const radialSegments = 64;
+      const steps = 32;
+      const points = [];
+
+      if (state.lensType === 'convex') {
+        const maxHalfThick = 24;
+        for (let i = 0; i <= steps; i++) {
+          const theta = (i / steps) * Math.PI; // 0 (top/front) to PI (bottom/back)
+          const r = Math.sin(theta) * R;
+          const x = Math.cos(theta) * maxHalfThick;
+          points.push(new THREE.Vector2(Math.max(0.001, r), x));
+        }
+      } else {
+        const centerHalfThick = 5;
+        const rimHalfThick = 24;
+        // Front concave face from center (r=0) to rim (r=R)
+        for (let i = 0; i <= steps; i++) {
+          const t = i / steps;
+          const r = t * R;
+          const x = centerHalfThick + t * t * (rimHalfThick - centerHalfThick);
+          points.push(new THREE.Vector2(Math.max(0.001, r), x));
+        }
+        // Flat outer cylindrical rim (front to back)
+        points.push(new THREE.Vector2(R, -rimHalfThick));
+        // Back concave face from rim (r=R) back to center (r=0)
+        for (let i = steps; i >= 0; i--) {
+          const t = i / steps;
+          const r = t * R;
+          const x = -(centerHalfThick + t * t * (rimHalfThick - centerHalfThick));
+          points.push(new THREE.Vector2(Math.max(0.001, r), x));
+        }
+      }
+
+      const lensGeo = new THREE.LatheGeometry(points, radialSegments);
+      lensGeo.rotateZ(Math.PI / 2);
+      lensGeo.computeVertexNormals();
+
+      const lensMat = new THREE.MeshPhysicalMaterial({
+        color: 0x7dd3fc,
+        transparent: true,
+        opacity: 0.34,
+        roughness: 0.06,
+        metalness: 0.05,
+        clearcoat: 0.6,
+        clearcoatRoughness: 0.1,
+        depthWrite: false,
+        side: THREE.DoubleSide
+      });
+      const mesh = new THREE.Mesh(lensGeo, lensMat);
+      lensGroup3D.add(mesh);
+
+      // Clean rim ring(s) to accentuate the lens profile without z-fighting
+      const ringMat = new THREE.MeshBasicMaterial({ color: 0x38bdf8, transparent: true, opacity: 0.72 });
+      if (state.lensType === 'convex') {
+        const ringGeo = new THREE.TorusGeometry(R, 1.8, 12, radialSegments);
+        ringGeo.rotateY(Math.PI / 2);
+        lensGroup3D.add(new THREE.Mesh(ringGeo, ringMat));
+      } else {
+        const rimOffset = 24;
+        [-rimOffset, rimOffset].forEach((rx) => {
+          const ringGeo = new THREE.TorusGeometry(R, 1.6, 12, radialSegments);
+          ringGeo.rotateY(Math.PI / 2);
+          const ring = new THREE.Mesh(ringGeo, ringMat);
+          ring.position.x = rx;
+          lensGroup3D.add(ring);
+        });
+      }
+    }
+
+    function create3DSubject(isImage, isVirtual) {
+      const g = new THREE.Group();
+      const baseOpacity = isVirtual ? 0.52 : (isImage ? 0.88 : 1.0);
+      const isTrans = isVirtual || isImage;
+
+      // Helper for material tinting between Object, Real Image, and Virtual Image
+      const tintMat = (hexObj, hexReal, hexVirt, opts = {}) => {
+        const color = isImage ? (isVirtual ? hexVirt : hexReal) : hexObj;
+        return new THREE.MeshStandardMaterial({
+          color,
+          transparent: isTrans || !!opts.transparent,
+          opacity: opts.opacity !== undefined ? opts.opacity * baseOpacity : baseOpacity,
+          roughness: opts.roughness !== undefined ? opts.roughness : 0.35,
+          metalness: opts.metalness !== undefined ? opts.metalness : 0.1,
+          emissive: opts.emissive !== undefined ? opts.emissive : (isVirtual ? 0x06b6d4 : 0x000000),
+          emissiveIntensity: opts.emissiveIntensity !== undefined ? opts.emissiveIntensity : (isVirtual ? 0.25 : 0.0)
+        });
+      };
+
+      // 1) Custom User Uploaded Image — perpendicular to X-axis (faces the lens on YZ plane)
+      if (state.objectShape === 'custom' && state.customImage) {
+        const tex = new THREE.Texture(state.customImage);
+        tex.needsUpdate = true;
+        const aspect = state.customImage.width / Math.max(1, state.customImage.height);
+        const geo = new THREE.PlaneGeometry(aspect, 1);
+        const mat = new THREE.MeshBasicMaterial({
+          map: tex,
+          transparent: true,
+          opacity: isVirtual ? 0.55 : (isImage ? 0.9 : 1.0),
+          side: THREE.DoubleSide
+        });
+        const plane = new THREE.Mesh(geo, mat);
+        plane.position.y = 0.5;
+        plane.rotation.y = Math.PI / 2;
+        g.add(plane);
+
+        // Thin subtle frame border around the image plane
+        const borderGeo = new THREE.EdgesGeometry(geo);
+        const borderColor = isImage ? (isVirtual ? 0x22d3ee : 0xf43f5e) : 0x38bdf8;
+        const borderMat = new THREE.LineBasicMaterial({ color: borderColor, transparent: true, opacity: isVirtual ? 0.75 : 0.9 });
+        const border = new THREE.LineSegments(borderGeo, borderMat);
+        border.position.y = 0.5;
+        border.rotation.y = Math.PI / 2;
+        g.add(border);
+        return g;
+      }
+
+      // 2) Candle — brass saucer + cream wax + wick + glowing teardrop flame
+      if (state.objectShape === 'candle') {
+        const saucerMat = tintMat(0xd97706, 0xe11d48, 0x0891b2, { metalness: 0.65, roughness: 0.28 });
+        const saucer = new THREE.Mesh(new THREE.CylinderGeometry(0.16, 0.19, 0.04, 24), saucerMat);
+        saucer.position.y = 0.02;
+        g.add(saucer);
+
+        const waxMat = tintMat(0xfef3c7, 0xfda4af, 0xa5f3fc, { roughness: 0.55 });
+        const wax = new THREE.Mesh(new THREE.CylinderGeometry(0.085, 0.09, 0.72, 20), waxMat);
+        wax.position.y = 0.39;
+        g.add(wax);
+
+        const wickMat = tintMat(0x1e293b, 0x4c0519, 0x0e7490, { roughness: 0.9 });
+        const wick = new THREE.Mesh(new THREE.CylinderGeometry(0.008, 0.008, 0.07, 8), wickMat);
+        wick.position.y = 0.78;
+        g.add(wick);
+
+        const outerFlameMat = new THREE.MeshStandardMaterial({
+          color: isVirtual ? 0x22d3ee : 0xf97316,
+          emissive: isVirtual ? 0x06b6d4 : 0xf59e0b,
+          emissiveIntensity: 0.95,
+          transparent: true,
+          opacity: isVirtual ? 0.5 : 0.85,
+          roughness: 0.2
+        });
+        const outerFlame = new THREE.Mesh(new THREE.SphereGeometry(0.065, 16, 16), outerFlameMat);
+        outerFlame.scale.set(0.75, 1.45, 0.75);
+        outerFlame.position.y = 0.89;
+        g.add(outerFlame);
+
+        const innerFlameMat = new THREE.MeshBasicMaterial({
+          color: isVirtual ? 0xe0f2fe : 0xfef08a,
+          transparent: true,
+          opacity: isVirtual ? 0.6 : 0.95
+        });
+        const innerFlame = new THREE.Mesh(new THREE.SphereGeometry(0.032, 12, 12), innerFlameMat);
+        innerFlame.scale.set(0.7, 1.3, 0.7);
+        innerFlame.position.y = 0.87;
+        g.add(innerFlame);
+        return g;
+      }
+
+      // 3) Tree — tapered brown trunk + 3 stacked green foliage cones
+      if (state.objectShape === 'tree') {
+        const trunkMat = tintMat(0x78350f, 0x9f1239, 0x0e7490, { roughness: 0.85 });
+        const trunk = new THREE.Mesh(new THREE.CylinderGeometry(0.045, 0.075, 0.30, 14), trunkMat);
+        trunk.position.y = 0.15;
+        g.add(trunk);
+
+        const tiers = [
+          { r: 0.28, h: 0.36, y: 0.42, col: 0x047857, real: 0xbe123c, virt: 0x0891b2 },
+          { r: 0.22, h: 0.34, y: 0.64, col: 0x059669, real: 0xe11d48, virt: 0x06b6d4 },
+          { r: 0.15, h: 0.32, y: 0.84, col: 0x10b981, real: 0xf43f5e, virt: 0x22d3ee }
+        ];
+        tiers.forEach((t) => {
+          const mat = tintMat(t.col, t.real, t.virt, { roughness: 0.65 });
+          const cone = new THREE.Mesh(new THREE.ConeGeometry(t.r, t.h, 20), mat);
+          cone.position.y = t.y;
+          g.add(cone);
+        });
+        return g;
+      }
+
+      // 4) Lightbulb — brass screw base + translucent glass bulb + internal filament
+      if (state.objectShape === 'bulb') {
+        const baseMat = tintMat(0xb45309, 0xbe123c, 0x0891b2, { metalness: 0.75, roughness: 0.3 });
+        const collarMat = tintMat(0x334155, 0x4c0519, 0x164e63, { metalness: 0.5, roughness: 0.5 });
+
+        const tip = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.03, 0.04, 16), collarMat);
+        tip.position.y = 0.02;
+        g.add(tip);
+
+        for (let i = 0; i < 3; i++) {
+          const ring = new THREE.Mesh(new THREE.TorusGeometry(0.085, 0.018, 8, 20), baseMat);
+          ring.rotation.x = Math.PI / 2;
+          ring.position.y = 0.07 + i * 0.045;
+          g.add(ring);
+        }
+
+        const neck = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.085, 0.16, 18), collarMat);
+        neck.position.y = 0.25;
+        g.add(neck);
+
+        const glassMat = new THREE.MeshPhysicalMaterial({
+          color: isImage ? (isVirtual ? 0x67e8f9 : 0xfda4af) : 0xfef9c3,
+          transparent: true,
+          opacity: isVirtual ? 0.32 : 0.48,
+          roughness: 0.08,
+          metalness: 0.0,
+          emissive: isImage ? (isVirtual ? 0x06b6d4 : 0xf43f5e) : 0xfde047,
+          emissiveIntensity: 0.25
+        });
+        const globe = new THREE.Mesh(new THREE.SphereGeometry(0.22, 24, 24), glassMat);
+        globe.position.y = 0.68;
+        g.add(globe);
+
+        const lowerGlobe = new THREE.Mesh(new THREE.CylinderGeometry(0.18, 0.105, 0.22, 20), glassMat);
+        lowerGlobe.position.y = 0.44;
+        g.add(lowerGlobe);
+
+        const filMat = new THREE.MeshBasicMaterial({
+          color: isVirtual ? 0xa5f3fc : 0xfef08a,
+          transparent: isVirtual,
+          opacity: isVirtual ? 0.8 : 1.0
+        });
+        const fil = new THREE.Mesh(new THREE.TorusGeometry(0.07, 0.014, 8, 16, Math.PI), filMat);
+        fil.position.y = 0.62;
+        g.add(fil);
+        return g;
+      }
+
+      // 5) Letter F — true 3D blocky "F" oriented in YZ plane facing the lens
+      if (state.objectShape === 'letterF') {
+        const fMat = tintMat(0x38bdf8, 0xf43f5e, 0x10b981, { roughness: 0.3, metalness: 0.15 });
+        const letterGroup = new THREE.Group();
+        const depth = 0.08;
+        const thick = 0.12;
+
+        const spine = new THREE.Mesh(new THREE.BoxGeometry(thick, 1.0, depth), fMat);
+        spine.position.set(-0.14, 0.5, 0);
+        letterGroup.add(spine);
+
+        const topBar = new THREE.Mesh(new THREE.BoxGeometry(0.42, thick, depth), fMat);
+        topBar.position.set(0.05, 0.94, 0);
+        letterGroup.add(topBar);
+
+        const midBar = new THREE.Mesh(new THREE.BoxGeometry(0.32, thick, depth), fMat);
+        midBar.position.set(0.0, 0.52, 0);
+        letterGroup.add(midBar);
+
+        letterGroup.rotation.y = Math.PI / 2;
+        g.add(letterGroup);
+        return g;
+      }
+
+      // 6) Default Classroom Arrow — pedestal base + cylindrical shaft + conical arrowhead
+      const arrowMat = tintMat(0x38bdf8, 0xf43f5e, 0x10b981, { roughness: 0.32, metalness: 0.2 });
+      const pedestal = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.13, 0.04, 20), arrowMat);
+      pedestal.position.y = 0.02;
+      const shaft = new THREE.Mesh(new THREE.CylinderGeometry(0.036, 0.036, 0.76, 16), arrowMat);
+      shaft.position.y = 0.40;
+      const head = new THREE.Mesh(new THREE.ConeGeometry(0.115, 0.24, 20), arrowMat);
+      head.position.y = 0.88;
+      g.add(pedestal, shaft, head);
+      return g;
+    }
+
+    function rebuild3DObjectAndImage() {
+      if (!objGroup3D) return;
+      clearGroup(objGroup3D);
+      clearGroup(imgGroup3D);
+      objGroup3D.add(create3DSubject(false, false));
+      const opt = computeOptics();
+      imgGroup3D.add(create3DSubject(true, opt.isVirtual));
+    }
+
+    function addRay3D(p1, p2, color, dashed = false) {
+      const pts = [new THREE.Vector3(p1[0], p1[1], 0), new THREE.Vector3(p2[0], p2[1], 0)];
+      const geo = new THREE.BufferGeometry().setFromPoints(pts);
+      const mat = dashed
+        ? new THREE.LineDashedMaterial({ color, dashSize: 12, gapSize: 8, transparent: true, opacity: 0.7 })
+        : new THREE.LineBasicMaterial({ color, linewidth: 2 });
+      const line = new THREE.Line(geo, mat);
+      if (dashed) line.computeLineDistances();
+      raysGroup3D.add(line);
+    }
+
+    function update3DScene() {
+      if (!scene3D) return;
+      create3DLens();
+
+      // Markers
+      clearGroup(markersGroup3D);
+      if (state.showMarkers) {
+        const markerPts = [-2 * state.fMag, -state.fMag, state.fMag, 2 * state.fMag];
+        markerPts.forEach((x, idx) => {
+          const isF = idx === 1 || idx === 2;
+          const ring = new THREE.Mesh(
+            new THREE.TorusGeometry(isF ? 10 : 6, isF ? 1.8 : 1.2, 8, 24),
+            new THREE.MeshBasicMaterial({ color: isF ? 0x38bdf8 : 0x94a3b8 })
+          );
+          ring.position.x = x;
+          ring.rotation.y = Math.PI / 2;
+          markersGroup3D.add(ring);
+        });
+      }
+
+      // Object & Image
+      const opt = computeOptics();
+      rebuild3DObjectAndImage();
+      objGroup3D.position.set(-opt.dObj, 0, 0);
+      objGroup3D.scale.set(opt.hObj, opt.hObj, opt.hObj);
+
+      if (opt.isInfinity) {
+        imgGroup3D.visible = false;
+      } else {
+        imgGroup3D.visible = true;
+        imgGroup3D.position.set(opt.di, 0, 0);
+        const s = Math.abs(opt.hi);
+        imgGroup3D.scale.set(s, opt.hi >= 0 ? s : -s, s);
+      }
+
+      // 3D Rays
+      clearGroup(raysGroup3D);
+      const ox = -opt.dObj, oy = opt.hObj, farX = 480;
+      if (state.showRay1) {
+        addRay3D([ox, oy], [0, oy], 0xf59e0b, false);
+        if (state.lensType === 'convex') {
+          const sl = -oy / state.fMag;
+          addRay3D([0, oy], [farX, oy + sl * farX], 0xf59e0b, false);
+          if (opt.isVirtual) addRay3D([0, oy], [-farX, oy - sl * farX], 0xf59e0b, true);
+        } else {
+          const sl = oy / state.fMag;
+          addRay3D([0, oy], [farX, oy + sl * farX], 0xf59e0b, false);
+          addRay3D([0, oy], [-state.fMag, 0], 0xf59e0b, true);
+        }
+      }
+      if (state.showRay2) {
+        const sl = oy / ox;
+        addRay3D([ox, oy], [0, 0], 0x06b6d4, false);
+        addRay3D([0, 0], [farX, sl * farX], 0x06b6d4, false);
+        if (opt.isVirtual && state.lensType === 'convex') {
+          addRay3D([ox, oy], [-farX, -sl * farX], 0x06b6d4, true);
+        }
+      }
+      if (state.showRay3) {
+        if (state.lensType === 'convex') {
+          const denom = ox + state.fMag;
+          if (Math.abs(denom) > 1) {
+            const sl = -oy / denom;
+            const yL = oy + sl * (0 - ox);
+            addRay3D([ox, oy], [0, yL], 0x10b981, false);
+            addRay3D([0, yL], [farX, yL], 0x10b981, false);
+            if (opt.isVirtual) addRay3D([0, yL], [-farX, yL], 0x10b981, true);
+          }
+        } else {
+          const sl = -oy / (state.fMag - ox);
+          const yL = oy + sl * (0 - ox);
+          addRay3D([ox, oy], [0, yL], 0x10b981, false);
+          addRay3D([0, yL], [state.fMag, 0], 0x10b981, true);
+          addRay3D([0, yL], [farX, yL], 0x10b981, false);
+          addRay3D([0, yL], [-farX, yL], 0x10b981, true);
+        }
+      }
+    }
+
+    // =========================================================================
+    // INIT & RESIZE
+    // =========================================================================
+    window.addEventListener('resize', () => {
+      if (state.mode === '2d') {
+        resizeCanvas2D();
+        render2D();
+      } else {
+        resize3D();
+      }
+    });
+
+    window.addEventListener('load', () => {
+      resizeCanvas2D();
+      updateAll();
+    });
+  </script>
+</body>
+</html>
